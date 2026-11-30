@@ -438,13 +438,15 @@ def check_all_tasks_done(goal_state: "GoalState", codeagent_home=None) -> bool:
 
     from agent.task_store import get_task_store
     store = get_task_store(codeagent_home)
+    seen_live = False
     for tid in goal_state.task_ids:
         task = store.get(tid)
         if task is None or task.get("status") == "deleted":
             # 子任务被删了（软删：status=deleted、文件保留，get() 不会返回
             # None）→ 当没这条继续查，别让删掉的旧子任务永远挡住收工
             continue
+        seen_live = True
         if task.get("status") != "completed":
             return False
-    # 能走到这里说明：至少有一条子任务，且没有查到未完成的
-    return True
+    # 全部被删/缺失时 seen_live 为 False：没有一条活任务完成，不能宣布收工
+    return seen_live
